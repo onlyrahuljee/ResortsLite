@@ -74,10 +74,9 @@ public class BookingController {
 
     @GetMapping("/report/download")
     public Map<String, Object> downloadReport(@RequestParam String month) {
-        // VIOLATION czr-java-001 [Software Portability / Mandatory]: Hardcoded absolute
-        // file path. This path does not exist inside a container image. Container images
-        // have their own isolated file systems — /var/legacy/reports won't be present.
-        String reportPath = "/var/legacy/reports/" + month + "_bookings.pdf"; // czr-java-001
+        // Absolute path externalized: injected as the REPORT_BASE_PATH environment
+        // variable (ConfigMap-injected on EKS), with a container-safe default.
+        String reportPath = System.getenv().getOrDefault("REPORT_BASE_PATH", "/app/reports/") + month + "_bookings.pdf";
 
         Map<String, Object> response = new HashMap<>();
         response.put("reportPath", reportPath);

@@ -1,0 +1,17 @@
+services:
+  resortslite:
+    image: resortslite:latest
+    container_name: resortslite
+    ports:
+      - "8080:8080"
+    environment:
+      REPORT_BASE_PATH: ${REPORT_BASE_PATH:-/app/reports/}
+      BACKUP_PATH: ${BACKUP_PATH:-/app/backups/nightly/}
+    volumes:
+      - app-reports:/app/reports
+      - app-backups:/app/backups
+    restart: unless-stopped
+
+volumes:
+  app-reports:
+  app-backups:
