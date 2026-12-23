@@ -1,10 +1,14 @@
 package com.demo.resortslite;
 
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
-import java.io.File;
-import java.io.FileWriter;
+import javax.annotation.PreDestroy;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
@@ -27,34 +31,60 @@ public class ReportService {
     // dynamic port binding required for modern container deployment and service discovery.
     private static final int SERVER_PORT = 8080; // czr-port-001
 
+    private static final String REPORT_KEY_PREFIX = "reports/";
+
+    private S3Client s3Client;
+
     public Map<String, Object> generateMonthlyReport(String month, String year) {
         String fileName = "resort_report_" + month + "_" + year + ".csv";
-        String fullPath = REPORT_BASE_PATH + fileName; // czr-java-001
 
         Map<String, Object> result = new HashMap<>();
 
         try {
-            File reportDir = new File(REPORT_BASE_PATH); // czr-java-001
-            if (!reportDir.exists()) {
-                reportDir.mkdirs();
+            String bucket = System.getenv("APP_S3_BUCKET");
+            if (bucket == null || bucket.isEmpty()) {
+                throw new IOException("APP_S3_BUCKET is not set");
             }
 
-            FileWriter writer = new FileWriter(fullPath);
-            writer.write("BookingID,GuestName,RoomType,CheckIn,CheckOut,Amount\n");
-            writer.write("BK-001,John Smith,SUITE,2024-03-01,2024-03-05,1750.00\n");
-            writer.write("BK-002,Jane Doe,DELUXE,2024-03-03,2024-03-07,960.00\n");
-            writer.close();
+            StringBuilder csv = new StringBuilder();
+            csv.append("BookingID,GuestName,RoomType,CheckIn,CheckOut,Amount\n");
+            csv.append("BK-001,John Smith,SUITE,2024-03-01,2024-03-05,1750.00\n");
+            csv.append("BK-002,Jane Doe,DELUXE,2024-03-03,2024-03-07,960.00\n");
+
+            String key = REPORT_KEY_PREFIX + fileName;
+            PutObjectRequest putRequest = PutObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(key)
+                    .contentType("text/csv")
+                    .build();
+            s3Client().putObject(putRequest, RequestBody.fromBytes(csv.toString().getBytes(StandardCharsets.UTF_8)));
 
             result.put("status", "generated");
-            result.put("path", fullPath);
+            result.put("path", "s3://" + bucket + "/" + key);
             result.put("serverPort", SERVER_PORT); // czr-port-001
 
-        } catch (IOException e) {
+        } catch (IOException | SdkException e) {
             result.put("status", "error");
             result.put("message", e.getMessage());
         }
 
         return result;
+    }
+
+    // The S3 client is built once, on first use, with the SDK's default region and credentials chain.
+    private synchronized S3Client s3Client() {
+        if (s3Client == null) {
+            s3Client = S3Client.create();
+        }
+        return s3Client;
+    }
+
+    @PreDestroy
+    public synchronized void closeS3Client() {
+        if (s3Client != null) {
+            s3Client.close();
+            s3Client = null;
+        }
     }
 
     // VIOLATION [Code Sustainability / Medium]: No JavaDoc or method documentation.
