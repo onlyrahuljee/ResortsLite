@@ -1,0 +1,30 @@
+# Build outputs
+target/
+build/
+.gradle/
+bin/
+obj/
+
+# Version control
+.git/
+.github/
+
+# Documentation
+*.md
+docs/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+
+# Maven/Gradle wrappers (the image builds with system mvn/gradle)
+mvnw
+mvnw.cmd
+.mvn/
+gradlew
+gradlew.bat
+gradle/wrapper/

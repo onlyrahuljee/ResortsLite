@@ -1,0 +1,26 @@
+services:
+  resortslite:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: resortslite:latest
+    container_name: resortslite
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: "${SERVER_PORT:-8080}"
+      REPORT_PATH: "${REPORT_PATH:-/app/reports/}"
+      BACKUP_PATH: "${BACKUP_PATH:-/app/backups/}"
+      PAYMENT_API: "${PAYMENT_API:-http://localhost:9090/payments/charge}"
+      REDIS_HOST: "${REDIS_HOST:-localhost}"
+      REDIS_PORT: "${REDIS_PORT:-6379}"
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?set REDIS_PASSWORD}"
+    volumes:
+      - reports-data:/app/reports
+      - backups-data:/app/backups
+    restart: unless-stopped
+
+volumes:
+  reports-data:
+  backups-data:
